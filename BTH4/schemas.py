@@ -41,11 +41,21 @@ class OrderItemResponse(BaseModel):
         from_attributes = True
 
 
+class OrderItemInline(BaseModel):
+    """Mặt hàng truyền kèm khi tạo đơn hàng."""
+
+    product_id: int
+    product_name: Optional[str] = None
+    quantity: int = Field(gt=0)
+    unit_price: Optional[float] = Field(default=None, gt=0)
+
+
 class OrderCreate(BaseModel):
-    """Dữ liệu tạo đơn hàng mới."""
+    """Dữ liệu tạo đơn hàng mới (có thể kèm danh sách mặt hàng)."""
 
     customer_name: str
     customer_email: str
+    items: Optional[List[OrderItemInline]] = None
 
 
 class OrderStatusUpdate(BaseModel):

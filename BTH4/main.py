@@ -80,12 +80,12 @@ def get_order(id: int, db: Session = Depends(get_db), _: str = Depends(verify_to
 
 
 @app.post("/orders", response_model=schemas.OrderResponse, status_code=status.HTTP_201_CREATED)
-def create_order(
+async def create_order(
     order: schemas.OrderCreate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_token),
+    auth_header: str = Depends(verify_token),
 ):
-    """Tạo đơn hàng mới."""
+    """Tạo đơn hàng mới (hỗ trợ tạo kèm danh sách mặt hàng và kiểm tra tồn kho)."""
     db_order = models.Order(
         customer_name=order.customer_name,
         customer_email=order.customer_email,
@@ -93,6 +93,31 @@ def create_order(
         total_amount=0.0,
     )
     db.add(db_order)
+    db.flush()
+
+    total_amount = 0.0
+    if order.items:
+        for item in order.items:
+            product_data = await check_product_stock(
+                item.product_id, item.quantity, auth_header
+            )
+            unit_price = item.unit_price or float(product_data.get("price", 0.0))
+            product_name = item.product_name or product_data.get(
+                "name", f"SP #{item.product_id}"
+            )
+            total_price = item.quantity * unit_price
+            db_item = models.OrderItem(
+                order_id=db_order.id,
+                product_id=item.product_id,
+                product_name=product_name,
+                quantity=item.quantity,
+                unit_price=unit_price,
+                total_price=total_price,
+            )
+            db.add(db_item)
+            total_amount += total_price
+
+    db_order.total_amount = total_amount
     db.commit()
     db.refresh(db_order)
     return db_order
@@ -109,6 +134,11 @@ def update_order_status(
     order = db.query(models.Order).filter(models.Order.id == id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
+
+    if order.status == "cancelled" and status_update.status == "completed":
+        raise HTTPException(
+            status_code=400, detail="Không thể hoàn tất đơn hàng đã hủy"
+        )
 
     order.status = status_update.status
     db.commit()
@@ -162,6 +192,11 @@ async def create_order_item(
     order = db.query(models.Order).filter(models.Order.id == item.order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Đơn hàng không tồn tại")
+    if order.status != "pending":
+        raise HTTPException(
+            status_code=400,
+            detail="Chỉ có thể thêm mặt hàng vào đơn đang ở trạng thái chờ (pending)",
+        )
 
     product_data = await check_product_stock(item.product_id, item.quantity, auth_header)
     product_name = item.product_name or product_data.get("name", f"SP #{item.product_id}")
