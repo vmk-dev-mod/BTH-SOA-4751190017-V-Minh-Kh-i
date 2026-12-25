@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTH6 - Hệ thống Bán hàng SOA</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    .container { max-width: 1150px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
+    .card h2 { margin: 0 0 14px; font-size: 17px; color: #0f172a; }
+    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input { padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+    button {
+      padding: 9px 15px; border: none; border-radius: 6px;
+      background: var(--primary); color: #fff; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.success { background: var(--success); }
+    button.danger { background: var(--danger); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; }
+    .msg { margin-top: 10px; font-size: 14px; font-weight: 500; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Hệ thống Bán hàng SOA (BTH1 - BTH6)</h1>
+    <div id="authStatus">Chưa đăng nhập</div>
+  </header>
+
+  <div class="container">
+    <!-- Đăng nhập BTH2 -->
+    <div class="card" id="loginCard">
+      <h2>1. Đăng nhập xác thực JWT (BTH2 - cổng 8000)</h2>
+      <div class="row">
+        <input id="username" value="admin" placeholder="Tên đăng nhập" />
+        <input id="password" type="password" value="123" placeholder="Mật khẩu" />
+        <button onclick="login()">Đăng nhập</button>
+      </div>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <div id="mainApp" class="hidden">
+      <div class="grid-2">
+        <!-- Danh sách sản phẩm BTH3 -->
+        <div class="card">
+          <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+            <h2 style="margin:0;">2. Danh sách sản phẩm (BTH3 - cổng 8001)</h2>
+            <button onclick="loadAll()">Làm mới</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Tên sản phẩm</th><th>Giá bán</th><th>Tồn kho</th><th>Thao tác</th></tr>
+            </thead>
+            <tbody id="productTable"></tbody>
+          </table>
+        </div>
+
+        <!-- Giỏ hàng & Đặt hàng BTH4 + BTH5 -->
+        <div class="card">
+          <h2>3. Giỏ hàng & Thanh toán (BTH4 & BTH5)</h2>
+          <div class="row" style="margin-bottom: 10px;">
+            <input id="cusName" placeholder="Tên khách hàng" value="Nguyễn Văn A" style="flex:1;" />
+            <input id="cusEmail" placeholder="Email khách hàng" value="khach@example.com" style="flex:1;" />
+          </div>
+          <table>
+            <thead>
+              <tr><th>Sản phẩm</th><th>SL</th><th>Thành tiền</th><th></th></tr>
+            </thead>
+            <tbody id="cartTable"></tbody>
+          </table>
+          <div class="row" style="justify-content: space-between; margin-top: 12px;">
+            <strong>Tổng tiền: <span id="cartTotal">0 đ</span></strong>
+            <button class="success" onclick="checkout()">Đặt hàng & Lập báo cáo</button>
+          </div>
+          <div id="checkoutMsg" class="msg"></div>
+        </div>
+      </div>
+
+      <!-- Thống kê báo cáo BTH5 -->
+      <div class="card" style="margin-top: 20px;">
+        <h2>4. Thống kê Báo cáo Bán hàng (BTH5 - cổng 8003)</h2>
+        <div class="grid-2">
+          <div>
+            <h3>Báo cáo Đơn hàng</h3>
+            <table>
+              <thead><tr><th>ID</th><th>Mã đơn</th><th>Doanh thu</th><th>Chi phí</th><th>Lợi nhuận</th></tr></thead>
+              <tbody id="orderReportTable"></tbody>
+            </table>
+          </div>
+          <div>
+            <h3>Báo cáo Sản phẩm</h3>
+            <table>
+              <thead><tr><th>ID</th><th>Mã SP</th><th>Đã bán</th><th>Doanh thu</th><th>Lợi nhuận</th></tr></thead>
+              <tbody id="productReportTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = "";
+    let products = [];
+    let cart = [];
+
+    const fmt = (n) => Number(n || 0).toLocaleString("vi-VN") + " đ";
+
+    async function login() {
+      const userName = document.getElementById("username").value;
+      const password = document.getElementById("password").value;
+      const msg = document.getElementById("loginMsg");
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userName, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Đăng nhập thất bại");
+        token = data.token;
+        document.getElementById("authStatus").textContent = "Đã đăng nhập: " + userName;
+        document.getElementById("mainApp").classList.remove("hidden");
+        msg.style.color = "green";
+        msg.textContent = "Đăng nhập thành công! Đã nhận JWT token.";
+        await loadAll();
+      } catch (e) {
+        msg.style.color = "red";
+        msg.textContent = e.message;
+      }
+    }
+
+    async function loadAll() {
+      const headers = { Authorization: "Bearer " + token };
+      const [pRes, rRes] = await Promise.all([
+        fetch("/api/products", { headers }),
+        fetch("/api/reports", { headers }),
+      ]);
+      products = await pRes.json();
+      const reports = await rRes.json();
+      renderProducts();
+      renderReports(reports);
+    }
+
+    function renderProducts() {
+      const tb = document.getElementById("productTable");
+      tb.innerHTML = products.map(p => `
+        <tr>
+          <td>${p.id}</td>
+          <td>${p.name}</td>
+          <td>${fmt(p.price)}</td>
+          <td>${p.quantity}</td>
+          <td><button onclick="addToCart(${p.id})" ${p.quantity <= 0 ? "disabled" : ""}>+ Chọn</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function addToCart(id) {
+      const prod = products.find(p => p.id === id);
+      if (!prod) return;
+      const existing = cart.find(c => c.product_id === id);
+      if (existing) {
+        if (existing.quantity < prod.quantity) existing.quantity += 1;
+      } else {
+        cart.push({ product_id: id, name: prod.name, price: prod.price, quantity: 1 });
+      }
+      renderCart();
+    }
+
+    function removeFromCart(id) {
+      cart = cart.filter(c => c.product_id !== id);
+      renderCart();
+    }
+
+    function renderCart() {
+      const tb = document.getElementById("cartTable");
+      let total = 0;
+      tb.innerHTML = cart.map(c => {
+        const sub = c.price * c.quantity;
+        total += sub;
+        return `
+          <tr>
+            <td>${c.name}</td>
+            <td>${c.quantity}</td>
+            <td>${fmt(sub)}</td>
+            <td><button class="danger" onclick="removeFromCart(${c.product_id})">Xóa</button></td>
+          </tr>
+        `;
+      }).join("");
+      document.getElementById("cartTotal").textContent = fmt(total);
+    }
+
+    async function checkout() {
+      const msg = document.getElementById("checkoutMsg");
+      if (cart.length === 0) {
+        msg.style.color = "red";
+        msg.textContent = "Vui lòng chọn ít nhất 1 sản phẩm.";
+        return;
+      }
+      try {
+        const res = await fetch("/api/checkout", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token,
+          },
+          body: JSON.stringify({
+            customer_name: document.getElementById("cusName").value,
+            customer_email: document.getElementById("cusEmail").value,
+            items: cart.map(c => ({ product_id: c.product_id, quantity: c.quantity })),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Lỗi đặt hàng");
+        cart = [];
+        renderCart();
+        msg.style.color = "green";
+        msg.textContent = `Hoàn tất đơn #${data.order.id} — Doanh thu: ${fmt(data.order_report.total_revenue)}, Lợi nhuận: ${fmt(data.order_report.total_profit)}`;
+        await loadAll();
+      } catch (e) {
+        msg.style.color = "red";
+        msg.textContent = e.message;
+      }
+    }
+
+    function renderReports(reports) {
+      document.getElementById("orderReportTable").innerHTML = (reports.order_reports || []).map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>#${r.order_id}</td>
+          <td>${fmt(r.total_revenue)}</td>
+          <td>${fmt(r.total_cost)}</td>
+          <td><span class="badge">${fmt(r.total_profit)}</span></td>
+        </tr>
+      `).join("");
+
+      document.getElementById("productReportTable").innerHTML = (reports.product_reports || []).map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>SP #${r.product_id}</td>
+          <td>${r.total_sold}</td>
+          <td>${fmt(r.revenue)}</td>
+          <td><span class="badge">${fmt(r.profit)}</span></td>
+        </tr>
+      `).join("");
+    }
+  </script>
+</body>
+</html>
