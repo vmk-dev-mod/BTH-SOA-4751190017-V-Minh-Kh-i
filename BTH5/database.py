@@ -1,9 +1,8 @@
 from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import declarative_base, sessionmaker
 
-SQLALCHEMY_DATABASE_URL = "sqlite:///./reporting_service.db"
-# Nếu dùng MySQL: "mysql+pymysql://root:password@localhost:3306/soa_reporting_db"
+# Cơ sở dữ liệu SQLite riêng của dịch vụ báo cáo
+SQLALCHEMY_DATABASE_URL = "sqlite:///./reports.db"
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
@@ -11,7 +10,9 @@ engine = create_engine(
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
+
 def get_db():
+    """Cung cấp phiên làm việc CSDL cho mỗi yêu cầu."""
     db = SessionLocal()
     try:
         yield db

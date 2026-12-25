@@ -1,2 +1,0 @@
-uvicorn main:app --port 8003 --reload
-uvicorn main:app --port 8003 --reload
