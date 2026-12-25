@@ -116,6 +116,20 @@ async def create_order_report(
 
     total_profit = total_revenue - total_cost
 
+    # Nếu đơn hàng đã có báo cáo thì cập nhật lại để tránh trùng lặp
+    existing_report = (
+        db.query(models.OrderReport)
+        .filter(models.OrderReport.order_id == payload.order_id)
+        .first()
+    )
+    if existing_report:
+        existing_report.total_revenue = round(total_revenue, 2)
+        existing_report.total_cost = round(total_cost, 2)
+        existing_report.total_profit = round(total_profit, 2)
+        db.commit()
+        db.refresh(existing_report)
+        return existing_report
+
     new_report = models.OrderReport(
         order_id=payload.order_id,
         total_revenue=round(total_revenue, 2),
